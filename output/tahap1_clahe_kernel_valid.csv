@@ -1,0 +1,5 @@
+Metode,PSNR_vs_CLAHE_dB,SSIM_vs_CLAHE,Retensi_Ketajaman
+Global HistEq,13.72,0.7079,6.095
+CLAHE + Median (3x3),40.84,0.966,0.522
+CLAHE + Median (5x5),36.97,0.9298,0.374
+CLAHE + Median (7x7),34.76,0.9047,0.302
