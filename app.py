@@ -121,7 +121,7 @@ st.set_page_config(
     page_title="Penghitungan Benih Ikan · PCD UHO",
     page_icon=PAGE_ICON_SVG,
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 
@@ -140,10 +140,13 @@ def _inject_webapp_css() -> None:
             color: {INK};
         }}
 
-        /* Hide default Streamlit sidebar & chrome */
-        [data-testid="stSidebar"],
-        [data-testid="collapsedControl"] {{
-            display: none !important;
+        /* Clean Light Sidebar (Native Streamlit Structure + Poster Palette) */
+        section[data-testid="stSidebar"] {{
+            background-color: {SURFACE};
+            border-right: 1px solid {BORDER};
+        }}
+        section[data-testid="stSidebar"] .block-container {{
+            padding-top: 1.2rem !important;
         }}
         header[data-testid="stHeader"] {{
             background: transparent !important;
@@ -153,7 +156,7 @@ def _inject_webapp_css() -> None:
             visibility: hidden;
         }}
         .block-container {{
-            padding-top: 2.3rem !important;
+            padding-top: 1.6rem !important;
             padding-bottom: 2.5rem !important;
             max-width: 1380px;
         }}
@@ -765,308 +768,212 @@ def _render_top_navbar() -> None:
     )
 
 
-def _render_workspace_tab(samples: list[dict[str, Any]]) -> None:
-    col_ctrl, col_main = st.columns([1.0, 2.3], gap="large")
+def _render_workspace_tab(
+    pil_input: Image.Image | None,
+    gt_count: int | None,
+    source_name: str,
+    margin_crop: int,
+) -> None:
+    if pil_input is None:
+        st.info("Pilih contoh citra uji, unggah foto wadah benih ikan, atau ambil foto lewat kamera di sidebar kiri.")
+        return
 
-    with col_ctrl:
-        with st.container(border=True):
-            st.markdown(
-                """
-                <div class="ctrl-banner">
-                    <span class="ctrl-title">Panel Uji Citra</span>
-                    <span class="ctrl-pill">Input</span>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+    bundle, cnn_model = get_cached_models()
+    inspect_idx = int(st.session_state.get("inspect_fish_pos", 0))
+    res = run_inference(
+        pil_input,
+        bundle,
+        cnn_model,
+        margin_crop_pct=margin_crop,
+        inspect_fish_idx=inspect_idx,
+    )
 
-            st.markdown(f'<div class="ctrl-sec-lbl">{ICON_IMAGE}<span>Sumber Citra</span></div>', unsafe_allow_html=True)
-            mode = st.radio(
-                "Sumber Citra",
-                ["Contoh Dataset Uji", "Upload Citra Baru", "Ambil Foto Kamera"],
-                index=0,
-                label_visibility="collapsed",
-            )
+    c_counts = res["class_counts"]
+    gt_html = ""
+    if gt_count is not None:
+        diff = res["total_ikan"] - gt_count
+        sign = "+" if diff > 0 else ""
+        if diff == 0:
+            gt_cls, gt_lbl, gt_icon = "exact", "Exact Match (Ground Truth Terverifikasi)", ICON_CHECK
+        elif abs(diff) <= 1:
+            gt_cls, gt_lbl, gt_icon = "close", "Within-1 (Toleransi ±1 Ekor)", ICON_CHECK
+        else:
+            gt_cls, gt_lbl, gt_icon = "warn", "Verifikasi Label Uji (Ground Truth)", ICON_INFO
 
-            pil_input: Image.Image | None = None
-            gt_count: int | None = None
-            source_name = "-"
-
-            if mode == "Contoh Dataset Uji":
-                if samples:
-                    st.markdown(
-                        f'<div class="ctrl-sec-lbl">{ICON_SCAN}<span>Sampel Uji (test/)</span></div>',
-                        unsafe_allow_html=True,
-                    )
-                    chosen = st.selectbox(
-                        "Pilih Citra Uji",
-                        options=samples,
-                        format_func=lambda item: item["label"],
-                        label_visibility="collapsed",
-                    )
-                    pil_input = Image.open(chosen["path"])
-                    gt_count = chosen["gt"]
-                    source_name = chosen["path"].name
-                else:
-                    st.warning("Folder dataset/test/images tidak ditemukan.")
-            elif mode == "Upload Citra Baru":
-                st.markdown(
-                    f'<div class="ctrl-sec-lbl">{ICON_IMAGE}<span>Unggah Foto Wadah</span></div>',
-                    unsafe_allow_html=True,
-                )
-                up = st.file_uploader(
-                    "Unggah Foto Wadah Benih",
-                    type=["jpg", "jpeg", "png", "webp"],
-                    label_visibility="collapsed",
-                )
-                if up is not None:
-                    pil_input = Image.open(up)
-                    source_name = up.name
-            else:
-                st.markdown(
-                    f'<div class="ctrl-sec-lbl">{ICON_SCAN}<span>Kamera Langsung</span></div>',
-                    unsafe_allow_html=True,
-                )
-                cam = st.camera_input("Arahkan Kamera ke Wadah Benih", label_visibility="collapsed")
-                if cam is not None:
-                    pil_input = Image.open(cam)
-                    source_name = "Kamera Langsung"
-
-            st.markdown(
-                f'<div class="ctrl-sec-lbl">{ICON_SLIDERS}<span>Potong Tepi Wadah (%)</span></div>',
-                unsafe_allow_html=True,
-            )
-            margin_crop = st.slider(
-                "Potong Tepi Wadah (%)",
-                min_value=0,
-                max_value=20,
-                value=0,
-                step=2,
-                label_visibility="collapsed",
-                help="Gunakan bila foto baru memiliki pinggiran meja atau baki yang mencolok.",
-            )
-
-            st.markdown(
-                """
-                <div class="ctrl-arch">
-                    <div class="ctrl-arch-title">Pipeline Inferensi 4 Tahap</div>
-                    <div class="ctrl-arch-desc">
-                        Praproses L* CLAHE + Median, pemecahan benih bersentuhan via Watershed, lalu klasifikasi fusi 87-dimensi.
-                    </div>
-                    <div class="ctrl-tags">
-                        <span class="ctrl-tag">CIELAB</span>
-                        <span class="ctrl-tag">Watershed</span>
-                        <span class="ctrl-tag">GLCM</span>
-                        <span class="ctrl-tag">ResNet18</span>
-                        <span class="ctrl-tag">SVM–SVR</span>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-    with col_main:
-        if pil_input is None:
-            st.info("Pilih contoh citra uji, unggah foto wadah benih ikan, atau ambil foto lewat kamera di panel kiri.")
-            return
-
-        bundle, cnn_model = get_cached_models()
-        inspect_idx = int(st.session_state.get("inspect_fish_pos", 0))
-        res = run_inference(
-            pil_input,
-            bundle,
-            cnn_model,
-            margin_crop_pct=margin_crop,
-            inspect_fish_idx=inspect_idx,
+        gt_html = (
+            f'<div class="gt-strip">'
+            f'<div class="gt-status {gt_cls}">{gt_icon}<span>{gt_lbl}</span></div>'
+            f'<div class="gt-nums">'
+            f'<span class="gt-chip">Asli: {gt_count} ekor</span>'
+            f'<span class="gt-chip">Prediksi: {res["total_ikan"]} ekor</span>'
+            f'<span class="gt-chip">Selisih: {sign}{diff} ekor</span>'
+            f'</div></div>'
         )
 
-        c_counts = res["class_counts"]
-        gt_html = ""
-        if gt_count is not None:
-            diff = res["total_ikan"] - gt_count
-            sign = "+" if diff > 0 else ""
-            if diff == 0:
-                gt_cls, gt_lbl, gt_icon = "exact", "Exact Match (Ground Truth Terverifikasi)", ICON_CHECK
-            elif abs(diff) <= 1:
-                gt_cls, gt_lbl, gt_icon = "close", "Within-1 (Toleransi ±1 Ekor)", ICON_CHECK
-            else:
-                gt_cls, gt_lbl, gt_icon = "warn", "Verifikasi Label Uji (Ground Truth)", ICON_INFO
-
-            gt_html = (
-                f'<div class="gt-strip">'
-                f'<div class="gt-status {gt_cls}">{gt_icon}<span>{gt_lbl}</span></div>'
-                f'<div class="gt-nums">'
-                f'<span class="gt-chip">Asli: {gt_count} ekor</span>'
-                f'<span class="gt-chip">Prediksi: {res["total_ikan"]} ekor</span>'
-                f'<span class="gt-chip">Selisih: {sign}{diff} ekor</span>'
-                f'</div></div>'
-            )
-
-        st.markdown(
-            f"""
-            <div class="result-strip">
-                <div class="result-top">
-                    <div class="result-hero">
-                        <div class="result-eyebrow">{ICON_SCAN}<span>Total Benih Terhitung</span></div>
-                        <div class="result-count-row">
-                            <span class="result-count">{res['total_ikan']}</span>
-                            <span class="result-unit-pill">EKOR</span>
-                        </div>
-                        <div class="result-breakdown">
-                            Kelas 1: <strong>{c_counts[1]}</strong> &nbsp;·&nbsp;
-                            Kelas 2: <strong>{c_counts[2]}</strong> &nbsp;·&nbsp;
-                            Klaster 3+: <strong>{c_counts[3]}</strong>
-                        </div>
+    st.markdown(
+        f"""
+        <div class="result-strip">
+            <div class="result-top">
+                <div class="result-hero">
+                    <div class="result-eyebrow">{ICON_SCAN}<span>Total Benih Terhitung</span></div>
+                    <div class="result-count-row">
+                        <span class="result-count">{res['total_ikan']}</span>
+                        <span class="result-unit-pill">EKOR</span>
                     </div>
-                    <div class="result-metrics">
-                        <div class="rm-item">
-                            <span class="rm-lbl">Kandidat ROI</span>
-                            <span class="rm-val">{res['total_rois']}</span>
-                            <span class="rm-sub">Aktif: {sum(c_counts[1:])}</span>
-                        </div>
-                        <div class="rm-item">
-                            <span class="rm-lbl">Noise (Kelas 0)</span>
-                            <span class="rm-val">{c_counts[0]}</span>
-                            <span class="rm-sub">Riak / pantulan</span>
-                        </div>
-                        <div class="rm-item">
-                            <span class="rm-lbl">Waktu Proses</span>
-                            <span class="rm-val">{res['elapsed_ms']:.0f} ms</span>
-                            <span class="rm-sub">{source_name}</span>
-                        </div>
+                    <div class="result-breakdown">
+                        Kelas 1: <strong>{c_counts[1]}</strong> &nbsp;·&nbsp;
+                        Kelas 2: <strong>{c_counts[2]}</strong> &nbsp;·&nbsp;
+                        Klaster 3+: <strong>{c_counts[3]}</strong>
                     </div>
                 </div>
-                {gt_html}
+                <div class="result-metrics">
+                    <div class="rm-item">
+                        <span class="rm-lbl">Kandidat ROI</span>
+                        <span class="rm-val">{res['total_rois']}</span>
+                        <span class="rm-sub">Aktif: {sum(c_counts[1:])}</span>
+                    </div>
+                    <div class="rm-item">
+                        <span class="rm-lbl">Noise (Kelas 0)</span>
+                        <span class="rm-val">{c_counts[0]}</span>
+                        <span class="rm-sub">Riak / pantulan</span>
+                    </div>
+                    <div class="rm-item">
+                        <span class="rm-lbl">Waktu Proses</span>
+                        <span class="rm-val">{res['elapsed_ms']:.0f} ms</span>
+                        <span class="rm-sub">{source_name}</span>
+                    </div>
+                </div>
+            </div>
+            {gt_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    view_mode = st.radio(
+        "Mode Tampilan Kanvas",
+        ["Deteksi & Perbandingan", "Alur 4 Tahap", "Tabel Data ROI"],
+        horizontal=True,
+        label_visibility="collapsed",
+    )
+
+    if view_mode == "Deteksi & Perbandingan":
+        st.markdown(
+            """
+            <div class="legend-bar">
+                <span style="font-size:12.5px;font-weight:600;color:#334E68;">Perbandingan Citra Input vs Hasil Deteksi</span>
+                <div class="legend-row">
+                    <span class="legend-item"><span class="dot" style="background:#22C55E;"></span>Kelas 1</span>
+                    <span class="legend-item"><span class="dot" style="background:#F59E0B;"></span>Kelas 2</span>
+                    <span class="legend-item"><span class="dot" style="background:#3B82F6;"></span>Klaster 3+</span>
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
-
-        view_mode = st.radio(
-            "Mode Tampilan Kanvas",
-            ["Deteksi & Perbandingan", "Alur 4 Tahap", "Tabel Data ROI"],
-            horizontal=True,
-            label_visibility="collapsed",
-        )
-
-        if view_mode == "Deteksi & Perbandingan":
-            st.markdown(
-                """
-                <div class="legend-bar">
-                    <span style="font-size:12.5px;font-weight:600;color:#334E68;">Perbandingan Citra Input vs Hasil Deteksi</span>
-                    <div class="legend-row">
-                        <span class="legend-item"><span class="dot" style="background:#22C55E;"></span>Kelas 1</span>
-                        <span class="legend-item"><span class="dot" style="background:#F59E0B;"></span>Kelas 2</span>
-                        <span class="legend-item"><span class="dot" style="background:#3B82F6;"></span>Klaster 3+</span>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            c_in, c_out = st.columns(2, gap="medium")
-            with c_in:
-                with st.container(border=True):
-                    st.markdown(
-                        f'<div class="panel-hdr"><span class="panel-title">Citra Input</span><span class="panel-meta">{source_name}</span></div>',
-                        unsafe_allow_html=True,
-                    )
-                    st.image(res["input_rgb"], use_container_width=True)
-            with c_out:
-                with st.container(border=True):
-                    st.markdown(
-                        f'<div class="panel-hdr"><span class="panel-title">Hasil Prediksi SVM–SVR</span><span class="panel-meta">{res["total_ikan"]} Ekor</span></div>',
-                        unsafe_allow_html=True,
-                    )
-                    st.image(res["vis_pred"], use_container_width=True)
-
-            dl1, dl2, _ = st.columns([1.3, 1.3, 2.0])
-            with dl1:
-                st.download_button(
-                    "Unduh Gambar Hasil (.png)",
-                    data=_pil_to_png_bytes(res["vis_pred"]),
-                    file_name="hasil_deteksi_benih_ikan.png",
-                    mime="image/png",
-                    type="primary",
-                    use_container_width=True,
+        c_in, c_out = st.columns(2, gap="medium")
+        with c_in:
+            with st.container(border=True):
+                st.markdown(
+                    f'<div class="panel-hdr"><span class="panel-title">Citra Input</span><span class="panel-meta">{source_name}</span></div>',
+                    unsafe_allow_html=True,
                 )
-            if res["roi_records"]:
-                df_roi = pd.DataFrame(res["roi_records"])
-                with dl2:
-                    st.download_button(
-                        "Unduh Data ROI (.csv)",
-                        data=df_roi.to_csv(index=False).encode("utf-8"),
-                        file_name="rincian_roi_benih_ikan.csv",
-                        mime="text/csv",
-                        type="secondary",
-                        use_container_width=True,
-                    )
+                st.image(res["input_rgb"], use_container_width=True)
+        with c_out:
+            with st.container(border=True):
+                st.markdown(
+                    f'<div class="panel-hdr"><span class="panel-title">Hasil Prediksi SVM–SVR</span><span class="panel-meta">{res["total_ikan"]} Ekor</span></div>',
+                    unsafe_allow_html=True,
+                )
+                st.image(res["vis_pred"], use_container_width=True)
 
-        elif view_mode == "Alur 4 Tahap":
-            fish_opts = res["fish_roi_options"]
-            if fish_opts:
-                sel_col, _ = st.columns([1.6, 2.4])
-                with sel_col:
-                    selected_roi = st.selectbox(
-                        "Inspeksi Ciri ROI (Tahap 3):",
-                        options=list(range(len(fish_opts))),
-                        format_func=lambda idx: f"ROI #{fish_opts[idx]}",
-                        key="inspect_fish_pos",
-                    )
-                if selected_roi != inspect_idx:
-                    res = run_inference(
-                        pil_input,
-                        bundle,
-                        cnn_model,
-                        margin_crop_pct=margin_crop,
-                        inspect_fish_idx=int(selected_roi),
-                    )
-
-            r1c1, r1c2 = st.columns(2, gap="medium")
-            r2c1, r2c2 = st.columns(2, gap="medium")
-            stages = [
-                (r1c1, "01", True, "Praproses (L*)", "CLAHE (1,5) + Median 5×5", res["vis_praproses"]),
-                (r1c2, "02", True, "Segmentasi Biner", "Adaptive + ΔE + Watershed", res["vis_mask"]),
-                (
-                    r2c1,
-                    "03",
-                    False,
-                    "Ekstraksi Ciri ROI",
-                    f"ROI #{res['inspected_roi_num']}: Patch · Skeleton · Defek · GLCM",
-                    res["vis_mosaic"],
-                ),
-                (r2c2, "04", False, "Klasifikasi SVM–SVR", f"Noise dibuang · Total {res['total_ikan']} Ekor", res["vis_pred"]),
-            ]
-            for col_obj, num, is_blue, title, sub, img_arr in stages:
-                badge_cls = "step-badge blue" if is_blue else "step-badge"
-                with col_obj:
-                    with st.container(border=True):
-                        st.markdown(
-                            f'<div class="panel-hdr"><span class="panel-title">{title}</span><span class="{badge_cls}">{num}</span></div>',
-                            unsafe_allow_html=True,
-                        )
-                        if img_arr is not None:
-                            st.image(img_arr, caption=sub, use_container_width=True)
-                        else:
-                            st.info("Tidak ada ROI terdeteksi.")
-
-        else:
-            if res["roi_records"]:
-                df_roi = pd.DataFrame(res["roi_records"])
-                with st.container(border=True):
-                    st.markdown(
-                        f'<div class="panel-hdr"><span class="panel-title">Rincian Ciri & Prediksi per ROI</span><span class="panel-meta">{len(df_roi)} ROI</span></div>',
-                        unsafe_allow_html=True,
-                    )
-                    st.dataframe(df_roi, use_container_width=True, hide_index=True)
+        dl1, dl2, _ = st.columns([1.2, 1.2, 2.6])
+        with dl1:
+            st.download_button(
+                "Unduh Gambar Hasil (.png)",
+                data=_pil_to_png_bytes(res["vis_pred"]),
+                file_name="hasil_deteksi_benih_ikan.png",
+                mime="image/png",
+                type="primary",
+                use_container_width=True,
+            )
+        if res["roi_records"]:
+            df_roi = pd.DataFrame(res["roi_records"])
+            with dl2:
                 st.download_button(
                     "Unduh Data ROI (.csv)",
                     data=df_roi.to_csv(index=False).encode("utf-8"),
                     file_name="rincian_roi_benih_ikan.csv",
                     mime="text/csv",
-                    type="primary",
+                    type="secondary",
+                    use_container_width=True,
                 )
-            else:
-                st.info("Tidak ada ROI terdeteksi pada citra ini.")
+
+    elif view_mode == "Alur 4 Tahap":
+        fish_opts = res["fish_roi_options"]
+        if fish_opts:
+            sel_col, _ = st.columns([1.6, 3.0])
+            with sel_col:
+                selected_roi = st.selectbox(
+                    "Inspeksi Ciri ROI (Tahap 3):",
+                    options=list(range(len(fish_opts))),
+                    format_func=lambda idx: f"ROI #{fish_opts[idx]}",
+                    key="inspect_fish_pos",
+                )
+            if selected_roi != inspect_idx:
+                res = run_inference(
+                    pil_input,
+                    bundle,
+                    cnn_model,
+                    margin_crop_pct=margin_crop,
+                    inspect_fish_idx=int(selected_roi),
+                )
+
+        s1, s2, s3, s4 = st.columns(4, gap="small")
+        stages = [
+            (s1, "01", True, "Praproses (L*)", "CLAHE (1,5) + Median 5×5", res["vis_praproses"]),
+            (s2, "02", True, "Segmentasi Biner", "Adaptive + ΔE + Watershed", res["vis_mask"]),
+            (
+                s3,
+                "03",
+                False,
+                "Ekstraksi Ciri ROI",
+                f"ROI #{res['inspected_roi_num']}: Patch · Skeleton · Defek · GLCM",
+                res["vis_mosaic"],
+            ),
+            (s4, "04", False, "Klasifikasi SVM–SVR", f"Noise dibuang · Total {res['total_ikan']} Ekor", res["vis_pred"]),
+        ]
+        for col_obj, num, is_blue, title, sub, img_arr in stages:
+            badge_cls = "step-badge blue" if is_blue else "step-badge"
+            with col_obj:
+                with st.container(border=True):
+                    st.markdown(
+                        f'<div class="panel-hdr"><span class="panel-title">{title}</span><span class="{badge_cls}">{num}</span></div>',
+                        unsafe_allow_html=True,
+                    )
+                    if img_arr is not None:
+                        st.image(img_arr, caption=sub, use_container_width=True)
+                    else:
+                        st.info("Tidak ada ROI terdeteksi.")
+
+    else:
+        if res["roi_records"]:
+            df_roi = pd.DataFrame(res["roi_records"])
+            with st.container(border=True):
+                st.markdown(
+                    f'<div class="panel-hdr"><span class="panel-title">Rincian Ciri & Prediksi per ROI</span><span class="panel-meta">{len(df_roi)} ROI</span></div>',
+                    unsafe_allow_html=True,
+                )
+                st.dataframe(df_roi, use_container_width=True, hide_index=True)
+            st.download_button(
+                "Unduh Data ROI (.csv)",
+                data=df_roi.to_csv(index=False).encode("utf-8"),
+                file_name="rincian_roi_benih_ikan.csv",
+                mime="text/csv",
+                type="primary",
+            )
+        else:
+            st.info("Tidak ada ROI terdeteksi pada citra ini.")
 
 
 def _render_tab_evaluation() -> None:
@@ -1254,11 +1161,107 @@ def main() -> None:
 
     samples = get_cached_samples()
 
+    with st.sidebar:
+        st.markdown(
+            """
+            <div class="ctrl-banner">
+                <span class="ctrl-title">Panel Uji Citra</span>
+                <span class="ctrl-pill">Input</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        st.markdown(f'<div class="ctrl-sec-lbl">{ICON_IMAGE}<span>Sumber Citra</span></div>', unsafe_allow_html=True)
+        mode = st.radio(
+            "Sumber Citra",
+            ["Contoh Dataset Uji", "Upload Citra Baru", "Ambil Foto Kamera"],
+            index=0,
+            label_visibility="collapsed",
+        )
+
+        pil_input: Image.Image | None = None
+        gt_count: int | None = None
+        source_name = "-"
+
+        if mode == "Contoh Dataset Uji":
+            if samples:
+                st.markdown(
+                    f'<div class="ctrl-sec-lbl">{ICON_SCAN}<span>Sampel Uji (test/)</span></div>',
+                    unsafe_allow_html=True,
+                )
+                chosen = st.selectbox(
+                    "Pilih Citra Uji",
+                    options=samples,
+                    format_func=lambda item: item["label"],
+                    label_visibility="collapsed",
+                )
+                pil_input = Image.open(chosen["path"])
+                gt_count = chosen["gt"]
+                source_name = chosen["path"].name
+            else:
+                st.warning("Folder dataset/test/images tidak ditemukan.")
+        elif mode == "Upload Citra Baru":
+            st.markdown(
+                f'<div class="ctrl-sec-lbl">{ICON_IMAGE}<span>Unggah Foto Wadah</span></div>',
+                unsafe_allow_html=True,
+            )
+            up = st.file_uploader(
+                "Unggah Foto Wadah Benih",
+                type=["jpg", "jpeg", "png", "webp"],
+                label_visibility="collapsed",
+            )
+            if up is not None:
+                pil_input = Image.open(up)
+                source_name = up.name
+        else:
+            st.markdown(
+                f'<div class="ctrl-sec-lbl">{ICON_SCAN}<span>Kamera Langsung</span></div>',
+                unsafe_allow_html=True,
+            )
+            cam = st.camera_input("Arahkan Kamera ke Wadah Benih", label_visibility="collapsed")
+            if cam is not None:
+                pil_input = Image.open(cam)
+                source_name = "Kamera Langsung"
+
+        st.markdown(
+            f'<div class="ctrl-sec-lbl">{ICON_SLIDERS}<span>Potong Tepi Wadah (%)</span></div>',
+            unsafe_allow_html=True,
+        )
+        margin_crop = st.slider(
+            "Potong Tepi Wadah (%)",
+            min_value=0,
+            max_value=20,
+            value=0,
+            step=2,
+            label_visibility="collapsed",
+            help="Gunakan bila foto baru memiliki pinggiran meja atau baki yang mencolok.",
+        )
+
+        st.markdown(
+            """
+            <div class="ctrl-arch">
+                <div class="ctrl-arch-title">Pipeline Inferensi 4 Tahap</div>
+                <div class="ctrl-arch-desc">
+                    Praproses L* CLAHE + Median, pemecahan benih bersentuhan via Watershed, lalu klasifikasi fusi 87-dimensi.
+                </div>
+                <div class="ctrl-tags">
+                    <span class="ctrl-tag">CIELAB</span>
+                    <span class="ctrl-tag">Watershed</span>
+                    <span class="ctrl-tag">GLCM</span>
+                    <span class="ctrl-tag">ResNet18</span>
+                    <span class="ctrl-tag">SVM–SVR</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
     tab1, tab2, tab3 = st.tabs(
         ["Workspace Hitung", "Evaluasi & Dataset", "Metode & Tim"]
     )
     with tab1:
-        _render_workspace_tab(samples)
+        _render_workspace_tab(pil_input, gt_count, source_name, margin_crop)
     with tab2:
         _render_tab_evaluation()
     with tab3:
