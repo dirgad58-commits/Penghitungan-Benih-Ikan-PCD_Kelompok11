@@ -73,5 +73,11 @@ streamlit run app.py
 ## 4. Tim & Pengampu
 - **Anggota Kelompok:** Anissa Salsabila · La Ode Muhamad Dirga (`E1E124007`) · Putu Eka Febriani
 - **Mata Kuliah:** Pengolahan Citra Digital (`EEA65058`)
-- **Dosen Pengampu:** Rizal Adi Saputra, S.T., M.Kom
+- **Dosen Pengampu:** Prof. Dr. Ir. Laode Muhammad Golok Jaya, S.T., M.T.; Rizal Adi Saputra, S.T., M.Kom.
 - **Program Studi:** Teknik Informatika, Universitas Halu Oleo (Kendari)
+
+---
+
+## 5. Sumber Data & Etika Penggunaan AI
+- **Sumber Data (`dataset/`):** Kurasi `1.717` citra benih ikan air tawar multi-spesies (*nila, lele, patin*) dari gabungan citra pengambilan lapangan berizin serta dataset publik beranotasi (Roboflow / Mendeley / FCDataZJU) yang diseragamkan ke `1` kelas (`bibit ikan`) dengan pemisahan split `train`/`valid`/`test` bebas duplikat (`MD5 = 0` irisan lintas split).
+- **Pernyataan Penggunaan AI:** Asisten AI digunakan untuk membantu penataan kode notebook, perancangan antarmuka Streamlit, serta penstrukturan dokumentasi; seluruh eksekusi model, validasi metrik evaluasi, dan verifikasi akhir diperiksa langsung oleh penulis.
