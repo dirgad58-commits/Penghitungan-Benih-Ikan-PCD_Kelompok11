@@ -279,31 +279,10 @@ def _inject_webapp_css() -> None:
             flex-shrink: 0;
         }}
         .hero-tray-img {{
-            max-height: 146px;
+            max-height: 172px;
             width: auto;
             object-fit: contain;
-            filter: drop-shadow(0 12px 22px rgba(4, 18, 36, 0.50));
-            transform: rotate(-2deg);
-        }}
-        .hero-fish-badge {{
-            width: 74px;
-            height: 74px;
-            border-radius: 50%;
-            background: radial-gradient(circle, #FFFFFF 55%, #E0F2FE 100%);
-            border: 3px solid {AMBER};
-            padding: 5px;
-            box-shadow: 0 8px 18px rgba(4, 18, 36, 0.42);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-left: -26px;
-            margin-bottom: -6px;
-            z-index: 3;
-        }}
-        .hero-fish-badge img {{
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
+            filter: drop-shadow(0 12px 24px rgba(4, 18, 36, 0.52));
         }}
         .hero-wave {{
             position: absolute;
@@ -859,8 +838,7 @@ def _load_asset_b64(filename: str) -> str:
 
 def _render_top_navbar() -> None:
     ocean_b64 = _load_asset_b64("ocean_bg.jpg")
-    tray_b64 = _load_asset_b64("tray_clean.png")
-    fish_b64 = _load_asset_b64("fish_closeup_clean.png")
+    hero_b64 = _load_asset_b64("hero_tray_splash.png") or _load_asset_b64("tray_clean.png")
 
     bg_style = (
         f"background-image: linear-gradient(108deg, rgba(10,45,82,0.93) 0%, "
@@ -869,13 +847,11 @@ def _render_top_navbar() -> None:
         if ocean_b64
         else f"background: linear-gradient(115deg, {NAVY} 0%, {OCEAN} 100%);"
     )
-    tray_img = f'<img src="data:image/png;base64,{tray_b64}" class="hero-tray-img" alt="Wadah Benih Ikan">' if tray_b64 else ""
-    fish_img = (
-        f'<div class="hero-fish-badge"><img src="data:image/png;base64,{fish_b64}" alt="Benih Ikan"></div>'
-        if fish_b64
+    hero_visual = (
+        f'<div class="hero-right"><img src="data:image/png;base64,{hero_b64}" class="hero-tray-img" alt="Wadah Benih Ikan"></div>'
+        if hero_b64
         else ""
     )
-    hero_visual = f'<div class="hero-right">{tray_img}{fish_img}</div>' if (tray_img or fish_img) else ""
 
     st.markdown(
         f"""
