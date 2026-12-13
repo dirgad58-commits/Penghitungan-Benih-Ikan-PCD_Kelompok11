@@ -242,7 +242,7 @@ def _inject_webapp_css() -> None:
             color: #FFFFFF;
             margin: 0 0 8px 0;
         }}
-        .hero-title span {{
+        .hero-title .amber {{
             color: {AMBER};
         }}
         .hero-sub {{
@@ -273,8 +273,9 @@ def _inject_webapp_css() -> None:
             position: relative;
             z-index: 2;
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             justify-content: flex-end;
+            gap: 8px;
             flex-shrink: 0;
         }}
         .hero-tray-img {{
@@ -283,6 +284,26 @@ def _inject_webapp_css() -> None:
             object-fit: contain;
             filter: drop-shadow(0 12px 22px rgba(4, 18, 36, 0.50));
             transform: rotate(-2deg);
+        }}
+        .hero-fish-badge {{
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #FFFFFF 55%, #E0F2FE 100%);
+            border: 3px solid {AMBER};
+            padding: 5px;
+            box-shadow: 0 8px 18px rgba(4, 18, 36, 0.42);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: -26px;
+            margin-bottom: -6px;
+            z-index: 3;
+        }}
+        .hero-fish-badge img {{
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
         }}
         .hero-wave {{
             position: absolute;
@@ -295,34 +316,36 @@ def _inject_webapp_css() -> None:
             opacity: 0.92;
         }}
 
-        /* Top-Level Page Tabs (38px height, clean pill bar) */
+        /* Top-Level Page Tabs: Open Fluid Underline Bar (Not Boxy) */
         .stTabs [data-baseweb="tab-list"] {{
-            gap: 6px;
-            background: {SURFACE};
-            border: 1px solid {BORDER};
-            border-radius: 10px;
-            padding: 4px;
-            margin-bottom: 16px;
-            width: fit-content;
+            gap: 24px;
+            background: transparent;
+            border-bottom: 1.5px solid {BORDER};
+            border-radius: 0;
+            padding: 0 4px;
+            margin-bottom: 18px;
+            width: 100%;
         }}
         .stTabs [data-baseweb="tab"] {{
-            height: 36px;
+            height: 40px;
             background: transparent !important;
             border: none !important;
-            border-radius: 8px !important;
-            padding: 7px 16px !important;
-            font-size: 13px !important;
+            border-bottom: 2.5px solid transparent !important;
+            border-radius: 0 !important;
+            padding: 8px 2px !important;
+            font-size: 13.5px !important;
             font-weight: 600 !important;
             color: {INK_SUBTLE} !important;
             gap: 7px;
         }}
         .stTabs [data-baseweb="tab"]:hover {{
-            background: #E8F0F8 !important;
+            background: transparent !important;
             color: {NAVY} !important;
         }}
         .stTabs [aria-selected="true"] {{
-            background: {NAVY} !important;
-            color: #FFFFFF !important;
+            background: transparent !important;
+            color: {NAVY} !important;
+            border-bottom: 2.5px solid {AMBER} !important;
         }}
         .stTabs [data-baseweb="tab-highlight"],
         .stTabs [data-baseweb="tab-border"] {{
@@ -474,14 +497,15 @@ def _inject_webapp_css() -> None:
             color: {NAVY} !important;
         }}
 
-        /* Right Canvas: Unified Result Summary Card */
+        /* Right Canvas: Fluid Result Strip (soft elevation, no heavy boxiness) */
         .result-strip {{
-            background: {SURFACE};
-            border: 1px solid {BORDER};
-            border-radius: 14px;
-            padding: 20px 24px;
-            box-shadow: 0 2px 8px rgba(11, 44, 77, 0.04);
-            margin-bottom: 14px;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(8px);
+            border: none;
+            border-radius: 16px;
+            padding: 20px 26px;
+            box-shadow: 0 4px 20px rgba(10, 45, 82, 0.05);
+            margin-bottom: 16px;
         }}
         .result-top {{
             display: flex;
@@ -598,15 +622,24 @@ def _inject_webapp_css() -> None:
             border-radius: 6px;
         }}
 
-        /* Panel Headers inside Bordered Containers */
+        /* Fluid Image Framing & Clean Headers (Less Boxy) */
+        div[data-testid="stVerticalBlockBorderWrapper"] {{
+            background-color: rgba(255, 255, 255, 0.78) !important;
+            border: none !important;
+            border-radius: 14px !important;
+            box-shadow: 0 3px 14px rgba(10, 45, 82, 0.045);
+        }}
+        [data-testid="stImage"] img {{
+            border-radius: 10px;
+        }}
         .panel-hdr {{
             display: flex;
             align-items: center;
             justify-content: space-between;
-            min-height: 36px;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
-            border-bottom: 1px solid {BORDER};
+            min-height: 32px;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid rgba(10, 45, 82, 0.07);
         }}
         .panel-title {{
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -827,6 +860,7 @@ def _load_asset_b64(filename: str) -> str:
 def _render_top_navbar() -> None:
     ocean_b64 = _load_asset_b64("ocean_bg.jpg")
     tray_b64 = _load_asset_b64("tray_clean.png")
+    fish_b64 = _load_asset_b64("fish_closeup_clean.png")
 
     bg_style = (
         f"background-image: linear-gradient(108deg, rgba(10,45,82,0.93) 0%, "
@@ -835,18 +869,20 @@ def _render_top_navbar() -> None:
         if ocean_b64
         else f"background: linear-gradient(115deg, {NAVY} 0%, {OCEAN} 100%);"
     )
-    tray_html = (
-        f'<div class="hero-right"><img src="data:image/png;base64,{tray_b64}" class="hero-tray-img" alt="Wadah Benih Ikan"></div>'
-        if tray_b64
+    tray_img = f'<img src="data:image/png;base64,{tray_b64}" class="hero-tray-img" alt="Wadah Benih Ikan">' if tray_b64 else ""
+    fish_img = (
+        f'<div class="hero-fish-badge"><img src="data:image/png;base64,{fish_b64}" alt="Benih Ikan"></div>'
+        if fish_b64
         else ""
     )
+    hero_visual = f'<div class="hero-right">{tray_img}{fish_img}</div>' if (tray_img or fish_img) else ""
 
     st.markdown(
         f"""
         <div class="hero-section" style="{bg_style}">
             <div class="hero-left">
                 <div class="hero-eyebrow">IMPLEMENTASI FUSI <span>RESNET18</span>, GEOMETRI, &amp; GLCM · EEA65058 UHO</div>
-                <h1 class="hero-title">PENGHITUNGAN OTOMATIS <span>BENIH IKAN</span></h1>
+                <div class="hero-title">PENGHITUNGAN OTOMATIS <span class="amber">BENIH IKAN</span></div>
                 <p class="hero-sub">
                     Dalam Wadah Berbasis CLAHE CIELAB, Segmentasi Watershed Selektif, dan Klasifikasi Support Vector Machine (SVM–SVR)
                 </p>
@@ -855,7 +891,7 @@ def _render_top_navbar() -> None:
                     <span>Pipeline Aktif · Akurasi ROI 89,34% · MAE 3,092 Ekor</span>
                 </div>
             </div>
-            {tray_html}
+            {hero_visual}
             <svg class="hero-wave" viewBox="0 0 500 80" preserveAspectRatio="none">
                 <path d="M0,80 C150,20 320,10 500,55 L500,80 Z" fill="{AMBER}" fill-opacity="0.22"/>
             </svg>
