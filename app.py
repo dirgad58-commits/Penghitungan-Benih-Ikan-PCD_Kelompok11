@@ -857,7 +857,7 @@ def _render_top_navbar() -> None:
         f"""
         <div class="hero-section" style="{bg_style}">
             <div class="hero-left">
-                <div class="hero-eyebrow">IMPLEMENTASI FUSI <span>RESNET18</span>, GEOMETRI, &amp; GLCM · EEA65058 UHO</div>
+                <div class="hero-eyebrow">IMPLEMENTASI FUSI <span>RESNET18</span>, GEOMETRI, &amp; GLCM · TEKNIK INFORMATIKA UHO</div>
                 <div class="hero-title">PENGHITUNGAN OTOMATIS <span class="amber">BENIH IKAN</span></div>
                 <p class="hero-sub">
                     Dalam Wadah Berbasis CLAHE CIELAB, Segmentasi Watershed Selektif, dan Klasifikasi Support Vector Machine (SVM–SVR)
@@ -1255,7 +1255,7 @@ def _render_tab_about() -> None:
             <div class="info-card-hdr">{ICON_USERS}<span>Program Studi Teknik Informatika · Universitas Halu Oleo (Kendari)</span></div>
             <ul class="info-list">
                 <li><strong>Anggota Kelompok 11:</strong> La Ode Muhamad Dirga (<code>E1E124007</code>) · Putu Eka Febriani (<code>E1E124013</code>) · Anissa Salsabila (<code>E1E124029</code>)</li>
-                <li><strong>Mata Kuliah:</strong> Pengolahan Citra Digital (<code>EEA65058</code>)</li>
+                <li><strong>Mata Kuliah:</strong> Pengolahan Citra Digital</li>
                 <li><strong>Dosen Pengampu:</strong> Rizal Adi Saputra, S.T., M.Kom</li>
             </ul>
         </div>
