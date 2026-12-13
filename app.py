@@ -985,11 +985,12 @@ def _render_workspace_tab(
         st.markdown(
             """
             <div class="legend-bar">
-                <span style="font-size:12.5px;font-weight:600;color:#334E68;">Perbandingan Citra Input vs Hasil Deteksi</span>
+                <span style="font-size:12.5px;font-weight:600;color:#2B4C6F;">Perbandingan Citra Input vs Hasil Deteksi</span>
                 <div class="legend-row">
-                    <span class="legend-item"><span class="dot" style="background:#22C55E;"></span>Kelas 1</span>
-                    <span class="legend-item"><span class="dot" style="background:#F59E0B;"></span>Kelas 2</span>
-                    <span class="legend-item"><span class="dot" style="background:#3B82F6;"></span>Klaster 3+</span>
+                    <span class="legend-item"><span class="dot" style="background:#94A3B8;"></span>Kelas 0: Noise (dibuang)</span>
+                    <span class="legend-item"><span class="dot" style="background:#50C800;"></span>Kelas 1</span>
+                    <span class="legend-item"><span class="dot" style="background:#F5A623;"></span>Kelas 2</span>
+                    <span class="legend-item"><span class="dot" style="background:#EB5A32;"></span>Klaster 3+</span>
                 </div>
             </div>
             """,
