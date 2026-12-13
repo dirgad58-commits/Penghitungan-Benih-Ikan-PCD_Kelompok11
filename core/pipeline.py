@@ -632,6 +632,7 @@ def run_inference(
             "vis_mask": vis_mask,
             "vis_mosaic": None,
             "vis_pred": rgb_in.copy(),
+            "inspected_roi_num": 0,
             "fish_roi_options": [],
             "roi_records": [],
         }
@@ -749,3 +750,47 @@ def list_sample_test_images(dataset_dir: str | pathlib.Path) -> list[dict[str, A
     for key in ["Rendah (1–5 ekor)", "Sedang (6–15 ekor)", "Tinggi (>15 ekor)", "Kosong (0 ekor)"]:
         samples.extend(buckets[key])
     return samples
+
+
+def list_dataset_images(
+    dataset_dir: str | pathlib.Path,
+    split: str = "test",
+) -> list[dict[str, Any]]:
+    """Mengambil seluruh citra beserta ground truth dari split dataset (test/valid/train)."""
+    ds_path = pathlib.Path(dataset_dir)
+    img_dir = ds_path / split / "images"
+    lbl_dir = ds_path / split / "labels"
+    if not img_dir.exists():
+        return []
+
+    items: list[dict[str, Any]] = []
+    for img_p in sorted(img_dir.glob("*.*")):
+        if img_p.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+            continue
+        gt = read_yolo_gt_count(lbl_dir / f"{img_p.stem}.txt")
+        if gt is None:
+            cat = "Tanpa Label"
+            gt_txt = "-"
+        elif gt == 0:
+            cat = "Kosong (0 ekor)"
+            gt_txt = "0 ekor"
+        elif gt <= 5:
+            cat = "Rendah (1–5 ekor)"
+            gt_txt = f"{gt} ekor"
+        elif gt <= 15:
+            cat = "Sedang (6–15 ekor)"
+            gt_txt = f"{gt} ekor"
+        else:
+            cat = "Tinggi (>15 ekor)"
+            gt_txt = f"{gt} ekor"
+
+        items.append(
+            {
+                "label": f"{img_p.name} · {cat} (GT: {gt_txt})",
+                "path": img_p,
+                "gt": gt,
+                "category": cat,
+                "split": split,
+            }
+        )
+    return items

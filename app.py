@@ -14,6 +14,7 @@ import streamlit as st
 from PIL import Image
 
 from core.pipeline import (
+    list_dataset_images,
     list_sample_test_images,
     load_models,
     run_inference,
@@ -813,6 +814,11 @@ def get_cached_samples() -> list[dict[str, Any]]:
 
 
 @st.cache_data(show_spinner=False)
+def get_cached_dataset(split: str) -> list[dict[str, Any]]:
+    return list_dataset_images(DATASET_DIR, split=split)
+
+
+@st.cache_data(show_spinner=False)
 def get_eval_csvs() -> dict[str, pd.DataFrame]:
     return {
         "eval_test": pd.read_csv(OUTPUT_DIR / "evaluasi_test.csv"),
@@ -857,7 +863,7 @@ def _render_top_navbar() -> None:
         f"""
         <div class="hero-section" style="{bg_style}">
             <div class="hero-left">
-                <div class="hero-eyebrow">IMPLEMENTASI FUSI <span>RESNET18</span>, GEOMETRI, &amp; GLCM · TEKNIK INFORMATIKA UHO</div>
+                <div class="hero-eyebrow">IMPLEMENTASI FUSI <span>RESNET18</span>, GEOMETRI, &amp; GLCM · EEA65058 UHO</div>
                 <div class="hero-title">PENGHITUNGAN OTOMATIS <span class="amber">BENIH IKAN</span></div>
                 <p class="hero-sub">
                     Dalam Wadah Berbasis CLAHE CIELAB, Segmentasi Watershed Selektif, dan Klasifikasi Support Vector Machine (SVM–SVR)
@@ -888,7 +894,16 @@ def _render_workspace_tab(
         return
 
     bundle, cnn_model = get_cached_models()
-    inspect_idx = int(st.session_state.get("inspect_fish_pos", 0))
+    if st.session_state.get("_last_source_name") != source_name:
+        st.session_state["_last_source_name"] = source_name
+        st.session_state["inspect_fish_pos"] = 0
+
+    raw_inspect = st.session_state.get("inspect_fish_pos", 0)
+    try:
+        inspect_idx = int(raw_inspect) if raw_inspect is not None else 0
+    except (TypeError, ValueError):
+        inspect_idx = 0
+
     res = run_inference(
         pil_input,
         bundle,
@@ -1021,6 +1036,9 @@ def _render_workspace_tab(
     elif view_mode == "Alur 4 Tahap":
         fish_opts = res["fish_roi_options"]
         if fish_opts:
+            if inspect_idx >= len(fish_opts) or inspect_idx < 0:
+                st.session_state["inspect_fish_pos"] = 0
+                inspect_idx = 0
             sel_col, _ = st.columns([1.6, 3.0])
             with sel_col:
                 selected_roi = st.selectbox(
@@ -1255,7 +1273,7 @@ def _render_tab_about() -> None:
             <div class="info-card-hdr">{ICON_USERS}<span>Program Studi Teknik Informatika · Universitas Halu Oleo (Kendari)</span></div>
             <ul class="info-list">
                 <li><strong>Anggota Kelompok 11:</strong> La Ode Muhamad Dirga (<code>E1E124007</code>) · Putu Eka Febriani (<code>E1E124013</code>) · Anissa Salsabila (<code>E1E124029</code>)</li>
-                <li><strong>Mata Kuliah:</strong> Pengolahan Citra Digital</li>
+                <li><strong>Mata Kuliah:</strong> Pengolahan Citra Digital (<code>EEA65058</code>)</li>
                 <li><strong>Dosen Pengampu:</strong> Rizal Adi Saputra, S.T., M.Kom</li>
             </ul>
         </div>
@@ -1267,8 +1285,6 @@ def _render_tab_about() -> None:
 def main() -> None:
     _inject_webapp_css()
     _render_top_navbar()
-
-    samples = get_cached_samples()
 
     with st.sidebar:
         st.markdown(
@@ -1284,7 +1300,7 @@ def main() -> None:
         st.markdown(f'<div class="ctrl-sec-lbl">{ICON_IMAGE}<span>Sumber Citra</span></div>', unsafe_allow_html=True)
         mode = st.radio(
             "Sumber Citra",
-            ["Contoh Dataset Uji", "Upload Citra Baru", "Ambil Foto Kamera"],
+            ["Pilih dari Dataset", "Upload Citra Baru", "Ambil Foto Kamera"],
             index=0,
             label_visibility="collapsed",
         )
@@ -1293,23 +1309,53 @@ def main() -> None:
         gt_count: int | None = None
         source_name = "-"
 
-        if mode == "Contoh Dataset Uji":
-            if samples:
-                st.markdown(
-                    f'<div class="ctrl-sec-lbl">{ICON_SCAN}<span>Sampel Uji (test/)</span></div>',
-                    unsafe_allow_html=True,
-                )
-                chosen = st.selectbox(
-                    "Pilih Citra Uji",
-                    options=samples,
-                    format_func=lambda item: item["label"],
+        if mode == "Pilih dari Dataset":
+            st.markdown(
+                f'<div class="ctrl-sec-lbl">{ICON_LAYERS}<span>Split &amp; Kepadatan</span></div>',
+                unsafe_allow_html=True,
+            )
+            split_choice = st.selectbox(
+                "Split Dataset",
+                options=["test", "valid", "train"],
+                format_func=lambda s: {"test": "Uji (test/)", "valid": "Validasi (valid/)", "train": "Latih (train/)"}[s],
+                label_visibility="collapsed",
+            )
+            all_items = get_cached_dataset(split_choice)
+            if all_items:
+                cat_choice = st.selectbox(
+                    "Filter Kepadatan",
+                    options=[
+                        "Semua",
+                        "Rendah (1–5 ekor)",
+                        "Sedang (6–15 ekor)",
+                        "Tinggi (>15 ekor)",
+                        "Kosong (0 ekor)",
+                    ],
                     label_visibility="collapsed",
                 )
-                pil_input = Image.open(chosen["path"])
-                gt_count = chosen["gt"]
-                source_name = chosen["path"].name
+                filtered = (
+                    all_items
+                    if cat_choice == "Semua"
+                    else [it for it in all_items if it["category"] == cat_choice]
+                )
+                if filtered:
+                    st.markdown(
+                        f'<div class="ctrl-sec-lbl">{ICON_SCAN}<span>Pilih Citra ({len(filtered)} tersedia)</span></div>',
+                        unsafe_allow_html=True,
+                    )
+                    chosen = st.selectbox(
+                        "Pilih Citra Uji",
+                        options=filtered,
+                        format_func=lambda item: item["label"],
+                        label_visibility="collapsed",
+                    )
+                    pil_input = Image.open(chosen["path"])
+                    gt_count = chosen["gt"]
+                    source_name = f"{split_choice}/{chosen['path'].name}"
+                else:
+                    st.info("Tidak ada citra pada kategori kepadatan ini.")
             else:
-                st.warning("Folder dataset/test/images tidak ditemukan.")
+                st.warning(f"Folder dataset/{split_choice}/images tidak ditemukan.")
         elif mode == "Upload Citra Baru":
             st.markdown(
                 f'<div class="ctrl-sec-lbl">{ICON_IMAGE}<span>Unggah Foto Wadah</span></div>',
