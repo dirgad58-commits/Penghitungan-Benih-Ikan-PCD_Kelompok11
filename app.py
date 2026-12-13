@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import pathlib
 from typing import Any
@@ -21,18 +22,22 @@ from core.pipeline import (
 BASE_DIR = pathlib.Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"
 DATASET_DIR = BASE_DIR / "dataset"
+ASSETS_DIR = BASE_DIR / "poster_assets"
 
-# Poster-Aligned Color System (60% Light Ice/White · 30% Deep Navy & Ocean Blue · 10% Warm Amber)
-NAVY = "#0B2C4D"
+# Exact Poster Color System
+NAVY = "#0A2D52"
+NAVY_MID = "#0E3E6E"
+NAVY_LIGHT = "#12487A"
 OCEAN = "#15659B"
-AMBER = "#F5A623"
-BG_ICE = "#F5F9FC"
+SKY_ACCENT = "#2694D4"
+AMBER = "#F59E0B"
+BG_ICE = "#EAF4FA"
 SURFACE = "#FFFFFF"
-BORDER = "#DCE6F0"
-BORDER_STRONG = "#C3D4E6"
-INK = "#0B2C4D"
-INK_MUTED = "#334E68"
-INK_SUBTLE = "#627D98"
+BORDER = "#D3E3F0"
+BORDER_STRONG = "#B6CEE3"
+INK = "#0A2D52"
+INK_MUTED = "#2B4C6F"
+INK_SUBTLE = "#587694"
 EMERALD = "#059669"
 
 # Custom SVG Page Icon (no emoji)
@@ -140,13 +145,46 @@ def _inject_webapp_css() -> None:
             color: {INK};
         }}
 
-        /* Clean Light Sidebar (Native Streamlit Structure + Poster Palette) */
+        /* Poster-Matched Ocean Navy Sidebar */
         section[data-testid="stSidebar"] {{
-            background-color: {SURFACE};
-            border-right: 1px solid {BORDER};
+            background: linear-gradient(180deg, {NAVY} 0%, {NAVY_MID} 58%, {NAVY_LIGHT} 100%);
+            border-right: 1px solid rgba(255, 255, 255, 0.12);
         }}
         section[data-testid="stSidebar"] .block-container {{
             padding-top: 1.2rem !important;
+        }}
+        section[data-testid="stSidebar"] p,
+        section[data-testid="stSidebar"] label,
+        section[data-testid="stSidebar"] span {{
+            color: #EEF6FC !important;
+        }}
+        section[data-testid="stSidebar"] [data-baseweb="select"] > div {{
+            background-color: rgba(8, 30, 56, 0.72) !important;
+            border: 1px solid rgba(125, 211, 252, 0.28) !important;
+            border-radius: 8px !important;
+        }}
+        section[data-testid="stSidebar"] [data-baseweb="select"] span {{
+            color: #FFFFFF !important;
+            font-size: 13px !important;
+        }}
+        section[data-testid="stSidebar"] [data-baseweb="select"] svg {{
+            fill: #BFD7ED !important;
+        }}
+        section[data-testid="stSidebar"] [data-testid="stFileUploader"] section {{
+            background-color: rgba(8, 30, 56, 0.55);
+            border: 1.5px dashed {AMBER};
+            border-radius: 10px;
+        }}
+        section[data-testid="stSidebar"] [data-testid="stFileUploader"] button {{
+            background-color: {AMBER} !important;
+            color: {NAVY} !important;
+            font-weight: 700 !important;
+            border: none !important;
+            border-radius: 6px !important;
+        }}
+        section[data-testid="stSidebar"] [data-baseweb="slider"] div[role="slider"] {{
+            background-color: {AMBER} !important;
+            border-color: #FFFFFF !important;
         }}
         header[data-testid="stHeader"] {{
             background: transparent !important;
@@ -156,75 +194,105 @@ def _inject_webapp_css() -> None:
             visibility: hidden;
         }}
         .block-container {{
-            padding-top: 1.6rem !important;
+            padding-top: 1.5rem !important;
             padding-bottom: 2.5rem !important;
             max-width: 1380px;
         }}
 
-        /* Top Navigation Bar (height ~72px, Deep Navy) */
-        .top-navbar {{
-            background: {NAVY};
-            border-radius: 14px;
-            padding: 14px 24px;
-            min-height: 72px;
+        /* Hero Banner (Poster-Matched: Ocean Photo + Deep Navy Overlay + Amber Wave + Tray Visual) */
+        .hero-section {{
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+            padding: 26px 32px;
+            min-height: 185px;
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
-            margin-bottom: 14px;
-            box-shadow: 0 4px 14px rgba(11, 44, 77, 0.14);
+            gap: 24px;
+            margin-bottom: 16px;
+            border-bottom: 4px solid {AMBER};
+            box-shadow: 0 10px 26px rgba(10, 45, 82, 0.18);
+            background-color: {NAVY};
+            background-size: cover;
+            background-position: center;
         }}
-        .nav-brand {{
-            display: flex;
-            align-items: center;
-            gap: 14px;
+        .hero-left {{
+            position: relative;
+            z-index: 2;
+            max-width: 68%;
         }}
-        .nav-logo {{
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: {OCEAN};
+        .hero-eyebrow {{
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            color: #D8ECFA;
+            margin-bottom: 6px;
+        }}
+        .hero-eyebrow span {{
             color: {AMBER};
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
         }}
-        .nav-title {{
+        .hero-title {{
             font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 20px;
+            font-size: 29px;
             font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
             color: #FFFFFF;
-            line-height: 1.2;
-            letter-spacing: -0.015em;
+            margin: 0 0 8px 0;
         }}
-        .nav-title span {{
+        .hero-title span {{
             color: {AMBER};
         }}
-        .nav-sub {{
-            font-size: 12px;
-            color: #BFD7ED;
-            margin-top: 2px;
+        .hero-sub {{
+            font-size: 13px;
+            line-height: 1.5;
+            color: #D8ECFA;
+            margin: 0 0 12px 0;
         }}
-        .nav-badge {{
+        .hero-status {{
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.20);
             border-radius: 999px;
-            padding: 6px 14px;
+            padding: 5px 13px;
             font-size: 12px;
             font-weight: 500;
-            color: #E2EEF8;
-            white-space: nowrap;
+            color: #F0F7FC;
         }}
         .nav-dot {{
             width: 7px;
             height: 7px;
             border-radius: 50%;
             background: #34D399;
+        }}
+        .hero-right {{
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }}
+        .hero-tray-img {{
+            max-height: 146px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 12px 22px rgba(4, 18, 36, 0.50));
+            transform: rotate(-2deg);
+        }}
+        .hero-wave {{
+            position: absolute;
+            right: -10px;
+            bottom: -2px;
+            width: 46%;
+            height: 62px;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.92;
         }}
 
         /* Top-Level Page Tabs (38px height, clean pill bar) */
@@ -294,11 +362,12 @@ def _inject_webapp_css() -> None:
             box-shadow: 0 1px 4px rgba(11, 44, 77, 0.04);
         }}
 
-        /* Left Control Panel Header Block (Deep Navy Strip inside White Card) */
+        /* Sidebar Control Header Block */
         .ctrl-banner {{
-            background: {NAVY};
+            background: rgba(255, 255, 255, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 10px;
-            padding: 12px 14px;
+            padding: 11px 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -328,27 +397,27 @@ def _inject_webapp_css() -> None:
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.06em;
-            color: {INK_SUBTLE};
+            color: #BFD7ED;
             margin: 14px 0 6px 0;
         }}
         .ctrl-sec-lbl svg {{
-            color: {OCEAN};
+            color: {AMBER};
         }}
         .ctrl-arch {{
-            background: {BG_ICE};
-            border: 1px solid {BORDER};
+            background: rgba(8, 30, 56, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             border-radius: 10px;
             padding: 12px 13px;
-            margin-top: 14px;
+            margin-top: 16px;
         }}
         .ctrl-arch-title {{
             font-size: 12px;
             font-weight: 700;
-            color: {NAVY};
+            color: #FFFFFF;
         }}
         .ctrl-arch-desc {{
             font-size: 11.5px;
-            color: {INK_MUTED};
+            color: #D2E4F5;
             margin-top: 3px;
             line-height: 1.45;
         }}
@@ -362,9 +431,9 @@ def _inject_webapp_css() -> None:
             font-family: 'JetBrains Mono', monospace;
             font-size: 10.5px;
             font-weight: 600;
-            color: {NAVY};
-            background: {SURFACE};
-            border: 1px solid {BORDER_STRONG};
+            color: #FFFFFF;
+            background: rgba(21, 101, 155, 0.55);
+            border: 1px solid rgba(125, 211, 252, 0.25);
             border-radius: 5px;
             padding: 2px 7px;
         }}
@@ -747,21 +816,49 @@ def _pil_to_png_bytes(arr_rgb: np.ndarray) -> bytes:
     return buf.getvalue()
 
 
+@st.cache_data(show_spinner=False)
+def _load_asset_b64(filename: str) -> str:
+    p = ASSETS_DIR / filename
+    if not p.exists():
+        return ""
+    return base64.b64encode(p.read_bytes()).decode("ascii")
+
+
 def _render_top_navbar() -> None:
+    ocean_b64 = _load_asset_b64("ocean_bg.jpg")
+    tray_b64 = _load_asset_b64("tray_clean.png")
+
+    bg_style = (
+        f"background-image: linear-gradient(108deg, rgba(10,45,82,0.93) 0%, "
+        f"rgba(15,76,129,0.85) 58%, rgba(21,101,155,0.78) 100%), "
+        f"url('data:image/jpeg;base64,{ocean_b64}');"
+        if ocean_b64
+        else f"background: linear-gradient(115deg, {NAVY} 0%, {OCEAN} 100%);"
+    )
+    tray_html = (
+        f'<div class="hero-right"><img src="data:image/png;base64,{tray_b64}" class="hero-tray-img" alt="Wadah Benih Ikan"></div>'
+        if tray_b64
+        else ""
+    )
+
     st.markdown(
         f"""
-        <div class="top-navbar">
-            <div class="nav-brand">
-                <div class="nav-logo">{ICON_FISH}</div>
-                <div>
-                    <div class="nav-title">Penghitungan Otomatis <span>Benih Ikan</span></div>
-                    <div class="nav-sub">Pengolahan Citra Digital (EEA65058) · Teknik Informatika UHO · Kelompok 11</div>
+        <div class="hero-section" style="{bg_style}">
+            <div class="hero-left">
+                <div class="hero-eyebrow">IMPLEMENTASI FUSI <span>RESNET18</span>, GEOMETRI, &amp; GLCM · EEA65058 UHO</div>
+                <h1 class="hero-title">PENGHITUNGAN OTOMATIS <span>BENIH IKAN</span></h1>
+                <p class="hero-sub">
+                    Dalam Wadah Berbasis CLAHE CIELAB, Segmentasi Watershed Selektif, dan Klasifikasi Support Vector Machine (SVM–SVR)
+                </p>
+                <div class="hero-status">
+                    <span class="nav-dot"></span>
+                    <span>Pipeline Aktif · Akurasi ROI 89,34% · MAE 3,092 Ekor</span>
                 </div>
             </div>
-            <div class="nav-badge">
-                <span class="nav-dot"></span>
-                <span>CIELAB Watershed · Fusi 87-Dim · SVM–SVR</span>
-            </div>
+            {tray_html}
+            <svg class="hero-wave" viewBox="0 0 500 80" preserveAspectRatio="none">
+                <path d="M0,80 C150,20 320,10 500,55 L500,80 Z" fill="{AMBER}" fill-opacity="0.22"/>
+            </svg>
         </div>
         """,
         unsafe_allow_html=True,
