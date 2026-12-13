@@ -72,7 +72,7 @@ streamlit run app.py
 
 ## 4. Tim & Pengampu
 - **Anggota Kelompok:** Anissa Salsabila · La Ode Muhamad Dirga (`E1E124007`) · Putu Eka Febriani
-- **Mata Kuliah:** Pengolahan Citra Digital (`EEA65058`)
+- **Mata Kuliah:** Pengolahan Citra Digital 
 - **Dosen Pengampu:** Prof. Dr. Ir. Laode Muhammad Golok Jaya, S.T., M.T.; Rizal Adi Saputra, S.T., M.Kom.
 - **Program Studi:** Teknik Informatika, Universitas Halu Oleo (Kendari)
 
