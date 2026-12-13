@@ -1,6 +1,6 @@
 # Penghitungan Otomatis Benih Ikan — Aplikasi Streamlit & Paket Proyek Akhir PCD
 
-Aplikasi web interaktif (**Streamlit**) dan repositori proyek akhir **Pengolahan Citra Digital (EEA65058)** — Program Studi Teknik Informatika, **Universitas Halu Oleo (UHO)**.
+Aplikasi web interaktif (**Streamlit**) dan repositori proyek akhir **Pengolahan Citra Digital ** — Program Studi Teknik Informatika, **Universitas Halu Oleo (UHO)**.
 
 Sistem menghitung jumlah benih ikan air tawar (*nila, lele, patin*) dalam wadah secara otomatis melalui **4 tahap terintegrasi**:
 1. **Praproses (`CIELAB L*`):** `CLAHE (clipLimit=1.5, 8×8)` + `Median Filter 5×5`.
