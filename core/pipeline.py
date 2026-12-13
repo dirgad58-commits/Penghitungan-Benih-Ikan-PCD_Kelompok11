@@ -194,7 +194,12 @@ def _coba_belah_watershed(comp_u8: np.ndarray, med_area: float, min_area: int):
     return (ws, subs) if len(subs) >= 2 else (None, None)
 
 
-def pisahkan_komponen_watershed(mask_clean: np.ndarray, min_area: int, use_watershed: bool = True):
+def pisahkan_komponen_watershed(
+    mask_clean: np.ndarray,
+    min_area: int,
+    use_watershed: bool = True,
+    drop_rim: bool = False,
+):
     """Tahap 3B: Connected-Component Labeling dan pemecahan klaster Watershed selektif."""
     ih, iw = mask_clean.shape
     n_cc, cc, st, _ = cv2.connectedComponentsWithStats(mask_clean, connectivity=8)
@@ -216,6 +221,8 @@ def pisahkan_komponen_watershed(mask_clean: np.ndarray, min_area: int, use_water
         w = int(st[cid, cv2.CC_STAT_WIDTH])
         h = int(st[cid, cv2.CC_STAT_HEIGHT])
         is_rim = (max(w, h) > 0.55 * max(iw, ih)) and (ar / max(1.0, w * h) < 0.20)
+        if drop_rim and is_rim:
+            continue
         ws, subs = (None, None)
         if use_watershed and (not is_rim) and ar > max(med_area * WS_AREA_MULT, min_area * 5.0):
             comp_u8 = (cc == cid)[y : y + h, x : x + w].astype(np.uint8) * 255
@@ -586,6 +593,7 @@ def run_inference(
     cnn_model: nn.Module,
     margin_crop_pct: int = 0,
     inspect_fish_idx: int = 0,
+    drop_rim: bool = False,
 ) -> dict[str, Any]:
     """Menjalankan seluruh pipeline 4 tahap dari citra input hingga total benih ikan."""
     t0 = time.perf_counter()
@@ -599,7 +607,7 @@ def run_inference(
     _, mask_bin, _ = buat_mask_objek(l_clean, lab_clean, best_cfg[0], best_cfg[1])
     _, _, mask_clean, min_area = bersihkan_morfologi(mask_bin, iw, ih, SE_CLOSE)
     label_map, rois, areas, comp_ids = pisahkan_komponen_watershed(
-        mask_clean, min_area, best_cfg[2]
+        mask_clean, min_area, best_cfg[2], drop_rim=drop_rim
     )
 
     crops_u, xtab_u, boxes_u, pms_u, valid_areas = [], [], [], [], []

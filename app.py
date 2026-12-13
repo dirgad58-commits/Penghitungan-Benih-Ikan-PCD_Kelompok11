@@ -888,6 +888,7 @@ def _render_workspace_tab(
     gt_count: int | None,
     source_name: str,
     margin_crop: int,
+    auto_drop_rim: bool,
 ) -> None:
     if pil_input is None:
         st.info("Pilih contoh citra uji, unggah foto wadah benih ikan, atau ambil foto lewat kamera di sidebar kiri.")
@@ -910,6 +911,7 @@ def _render_workspace_tab(
         cnn_model,
         margin_crop_pct=margin_crop,
         inspect_fish_idx=inspect_idx,
+        drop_rim=auto_drop_rim,
     )
 
     c_counts = res["class_counts"]
@@ -1055,6 +1057,7 @@ def _render_workspace_tab(
                     cnn_model,
                     margin_crop_pct=margin_crop,
                     inspect_fish_idx=int(selected_roi),
+                    drop_rim=auto_drop_rim,
                 )
 
         s1, s2, s3, s4 = st.columns(4, gap="small")
@@ -1381,8 +1384,13 @@ def main() -> None:
                 source_name = "Kamera Langsung"
 
         st.markdown(
-            f'<div class="ctrl-sec-lbl">{ICON_SLIDERS}<span>Potong Tepi Wadah (%)</span></div>',
+            f'<div class="ctrl-sec-lbl">{ICON_SLIDERS}<span>Praproses Wadah</span></div>',
             unsafe_allow_html=True,
+        )
+        auto_drop_rim = st.toggle(
+            "Buang Tepi Baki Otomatis",
+            value=True,
+            help="Menyaring komponen tepi/bayangan baki yang panjang dan tipis agar tidak terhitung sebagai klaster 3+.",
         )
         margin_crop = st.slider(
             "Potong Tepi Wadah (%)",
@@ -1390,7 +1398,6 @@ def main() -> None:
             max_value=20,
             value=0,
             step=2,
-            label_visibility="collapsed",
             help="Gunakan bila foto baru memiliki pinggiran meja atau baki yang mencolok.",
         )
 
@@ -1417,7 +1424,7 @@ def main() -> None:
         ["Workspace Hitung", "Evaluasi & Dataset", "Metode & Tim"]
     )
     with tab1:
-        _render_workspace_tab(pil_input, gt_count, source_name, margin_crop)
+        _render_workspace_tab(pil_input, gt_count, source_name, margin_crop, auto_drop_rim)
     with tab2:
         _render_tab_evaluation()
     with tab3:
