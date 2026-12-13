@@ -24,7 +24,6 @@ DATASET_DIR = BASE_DIR / "dataset"
 
 # Poster-Aligned Color System (60% Light Ice/White · 30% Deep Navy & Ocean Blue · 10% Warm Amber)
 NAVY = "#0B2C4D"
-NAVY_MID = "#123C66"
 OCEAN = "#15659B"
 AMBER = "#F5A623"
 BG_ICE = "#F5F9FC"
@@ -141,7 +140,7 @@ def _inject_webapp_css() -> None:
             color: {INK};
         }}
 
-        /* Hide default Streamlit sidebar & chrome so it feels like a standalone Web App */
+        /* Hide default Streamlit sidebar & chrome */
         [data-testid="stSidebar"],
         [data-testid="collapsedControl"] {{
             display: none !important;
@@ -156,14 +155,15 @@ def _inject_webapp_css() -> None:
         .block-container {{
             padding-top: 2.3rem !important;
             padding-bottom: 2.5rem !important;
-            max-width: 1360px;
+            max-width: 1380px;
         }}
 
-        /* Top Navigation Bar (Deep Navy, Poster-Aligned) */
+        /* Top Navigation Bar (height ~72px, Deep Navy) */
         .top-navbar {{
             background: {NAVY};
             border-radius: 14px;
-            padding: 14px 22px;
+            padding: 14px 24px;
+            min-height: 72px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -175,7 +175,7 @@ def _inject_webapp_css() -> None:
         .nav-brand {{
             display: flex;
             align-items: center;
-            gap: 13px;
+            gap: 14px;
         }}
         .nav-logo {{
             width: 40px;
@@ -190,11 +190,11 @@ def _inject_webapp_css() -> None:
         }}
         .nav-title {{
             font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 18px;
+            font-size: 20px;
             font-weight: 800;
             color: #FFFFFF;
             line-height: 1.2;
-            letter-spacing: -0.01em;
+            letter-spacing: -0.015em;
         }}
         .nav-title span {{
             color: {AMBER};
@@ -211,7 +211,7 @@ def _inject_webapp_css() -> None:
             background: rgba(255, 255, 255, 0.08);
             border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 999px;
-            padding: 6px 13px;
+            padding: 6px 14px;
             font-size: 12px;
             font-weight: 500;
             color: #E2EEF8;
@@ -224,28 +224,29 @@ def _inject_webapp_css() -> None:
             background: #34D399;
         }}
 
-        /* Top-Level Navigation Tabs (Clean Underline Strip) */
+        /* Top-Level Page Tabs (38px height, clean pill bar) */
         .stTabs [data-baseweb="tab-list"] {{
             gap: 6px;
             background: {SURFACE};
             border: 1px solid {BORDER};
             border-radius: 10px;
-            padding: 5px 8px;
+            padding: 4px;
             margin-bottom: 16px;
             width: fit-content;
         }}
         .stTabs [data-baseweb="tab"] {{
+            height: 36px;
             background: transparent !important;
             border: none !important;
-            border-radius: 7px !important;
-            padding: 7px 15px !important;
+            border-radius: 8px !important;
+            padding: 7px 16px !important;
             font-size: 13px !important;
             font-weight: 600 !important;
             color: {INK_SUBTLE} !important;
             gap: 7px;
         }}
         .stTabs [data-baseweb="tab"]:hover {{
-            background: {BG_ICE} !important;
+            background: #E8F0F8 !important;
             color: {NAVY} !important;
         }}
         .stTabs [aria-selected="true"] {{
@@ -282,56 +283,27 @@ def _inject_webapp_css() -> None:
             mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='16' height='16' x='4' y='4' rx='2'/%3E%3Crect width='6' height='6' x='9' y='9' rx='1'/%3E%3Cpath d='M15 2v2'/%3E%3Cpath d='M15 20v2'/%3E%3Cpath d='M2 15h2'/%3E%3Cpath d='M2 9h2'/%3E%3Cpath d='M20 15h2'/%3E%3Cpath d='M20 9h2'/%3E%3C/svg%3E");
         }}
 
-        /* Left Control Panel inside Workspace (Deep Navy Card via :has) */
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) {{
-            background-color: {NAVY} !important;
-            border-color: {NAVY} !important;
+        /* Universal White Surface Containers (Contrast-Safe across all Streamlit versions) */
+        div[data-testid="stVerticalBlockBorderWrapper"] {{
+            background-color: {SURFACE} !important;
+            border: 1px solid {BORDER} !important;
             border-radius: 14px !important;
-            padding: 6px 8px !important;
-            box-shadow: 0 6px 18px rgba(11, 44, 77, 0.12) !important;
-        }}
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) p,
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) label,
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) span {{
-            color: #EAF3FA !important;
-        }}
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) [data-baseweb="select"] > div {{
-            background-color: {NAVY_MID} !important;
-            border: 1px solid #265687 !important;
-            border-radius: 8px !important;
-        }}
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) [data-baseweb="select"] span {{
-            color: #FFFFFF !important;
-            font-size: 13px !important;
-        }}
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) [data-testid="stFileUploader"] section {{
-            background-color: {NAVY_MID};
-            border: 1.5px dashed {AMBER};
-            border-radius: 10px;
-        }}
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) [data-testid="stFileUploader"] button {{
-            background-color: {AMBER} !important;
-            color: {NAVY} !important;
-            font-weight: 700 !important;
-            border: none !important;
-            border-radius: 6px !important;
-        }}
-        div[data-testid="stVerticalBlockBorderWrapper"]:has(.ctrl-marker) [data-baseweb="slider"] div[role="slider"] {{
-            background-color: {AMBER} !important;
-            border-color: #FFFFFF !important;
+            box-shadow: 0 1px 4px rgba(11, 44, 77, 0.04);
         }}
 
-        .ctrl-hdr {{
+        /* Left Control Panel Header Block (Deep Navy Strip inside White Card) */
+        .ctrl-banner {{
+            background: {NAVY};
+            border-radius: 10px;
+            padding: 12px 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding-bottom: 10px;
             margin-bottom: 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         }}
         .ctrl-title {{
             font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 15px;
+            font-size: 14.5px;
             font-weight: 700;
             color: #FFFFFF;
         }}
@@ -340,8 +312,8 @@ def _inject_webapp_css() -> None:
             color: {NAVY};
             font-size: 10.5px;
             font-weight: 800;
-            letter-spacing: 0.04em;
-            padding: 2px 9px;
+            letter-spacing: 0.05em;
+            padding: 3px 9px;
             border-radius: 999px;
             text-transform: uppercase;
         }}
@@ -350,30 +322,30 @@ def _inject_webapp_css() -> None:
             align-items: center;
             gap: 6px;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.06em;
-            color: #9FB9D1;
+            color: {INK_SUBTLE};
             margin: 14px 0 6px 0;
         }}
         .ctrl-sec-lbl svg {{
-            color: {AMBER};
+            color: {OCEAN};
         }}
         .ctrl-arch {{
-            background: {NAVY_MID};
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: {BG_ICE};
+            border: 1px solid {BORDER};
             border-radius: 10px;
-            padding: 12px;
-            margin-top: 16px;
+            padding: 12px 13px;
+            margin-top: 14px;
         }}
         .ctrl-arch-title {{
             font-size: 12px;
             font-weight: 700;
-            color: #FFFFFF;
+            color: {NAVY};
         }}
         .ctrl-arch-desc {{
             font-size: 11.5px;
-            color: #BFD7ED;
+            color: {INK_MUTED};
             margin-top: 3px;
             line-height: 1.45;
         }}
@@ -386,19 +358,56 @@ def _inject_webapp_css() -> None:
         .ctrl-tag {{
             font-family: 'JetBrains Mono', monospace;
             font-size: 10.5px;
-            color: #FFFFFF;
-            background: rgba(21, 101, 155, 0.45);
-            border: 1px solid rgba(191, 215, 237, 0.25);
+            font-weight: 600;
+            color: {NAVY};
+            background: {SURFACE};
+            border: 1px solid {BORDER_STRONG};
             border-radius: 5px;
             padding: 2px 7px;
         }}
 
-        /* Right Canvas: Unified Result Summary Card (Clear Hierarchy, No Rainbow Boxes) */
+        /* Segmented Control Switcher (replaces ugly radio circles for Mode Tampilan Kanvas) */
+        div[role="radiogroup"][aria-label="Mode Tampilan Kanvas"] {{
+            display: inline-flex !important;
+            flex-direction: row !important;
+            background: #E6EFF7;
+            padding: 4px;
+            border-radius: 10px;
+            gap: 4px;
+            width: fit-content;
+            margin-bottom: 10px;
+        }}
+        div[role="radiogroup"][aria-label="Mode Tampilan Kanvas"] label {{
+            background: transparent;
+            padding: 7px 16px !important;
+            border-radius: 7px !important;
+            margin: 0 !important;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }}
+        div[role="radiogroup"][aria-label="Mode Tampilan Kanvas"] label > div:first-child {{
+            display: none !important;
+        }}
+        div[role="radiogroup"][aria-label="Mode Tampilan Kanvas"] label p {{
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            color: {INK_MUTED} !important;
+            margin: 0 !important;
+        }}
+        div[role="radiogroup"][aria-label="Mode Tampilan Kanvas"] label:has(input:checked) {{
+            background: {SURFACE} !important;
+            box-shadow: 0 1px 3px rgba(11, 44, 77, 0.12);
+        }}
+        div[role="radiogroup"][aria-label="Mode Tampilan Kanvas"] label:has(input:checked) p {{
+            color: {NAVY} !important;
+        }}
+
+        /* Right Canvas: Unified Result Summary Card */
         .result-strip {{
             background: {SURFACE};
             border: 1px solid {BORDER};
             border-radius: 14px;
-            padding: 18px 22px;
+            padding: 20px 24px;
             box-shadow: 0 2px 8px rgba(11, 44, 77, 0.04);
             margin-bottom: 14px;
         }}
@@ -432,9 +441,9 @@ def _inject_webapp_css() -> None:
         .result-count {{
             font-family: 'Plus Jakarta Sans', sans-serif;
             font-variant-numeric: tabular-nums;
-            font-size: 36px;
+            font-size: 40px;
             font-weight: 800;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.025em;
             color: {NAVY};
             line-height: 1.05;
         }}
@@ -454,8 +463,8 @@ def _inject_webapp_css() -> None:
         .result-metrics {{
             display: flex;
             flex-wrap: wrap;
-            gap: 22px;
-            padding-left: 20px;
+            gap: 24px;
+            padding-left: 22px;
             border-left: 1px solid {BORDER};
         }}
         .rm-item {{
@@ -471,7 +480,7 @@ def _inject_webapp_css() -> None:
         .rm-val {{
             font-family: 'Plus Jakarta Sans', sans-serif;
             font-variant-numeric: tabular-nums;
-            font-size: 20px;
+            font-size: 22px;
             font-weight: 700;
             color: {NAVY};
             line-height: 1.2;
@@ -481,7 +490,7 @@ def _inject_webapp_css() -> None:
             color: {INK_SUBTLE};
         }}
 
-        /* Ground Truth Verification Strip inside Result Card */
+        /* Ground Truth Verification Strip */
         .gt-strip {{
             display: flex;
             flex-wrap: wrap;
@@ -517,17 +526,12 @@ def _inject_webapp_css() -> None:
             border-radius: 6px;
         }}
 
-        /* White Surface Panels (Default Bordered Containers) */
-        div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(.ctrl-marker)) {{
-            background-color: {SURFACE} !important;
-            border-color: {BORDER} !important;
-            border-radius: 12px !important;
-            box-shadow: 0 1px 3px rgba(11, 44, 77, 0.03);
-        }}
+        /* Panel Headers inside Bordered Containers */
         .panel-hdr {{
             display: flex;
             align-items: center;
             justify-content: space-between;
+            min-height: 36px;
             padding-bottom: 8px;
             margin-bottom: 10px;
             border-bottom: 1px solid {BORDER};
@@ -557,14 +561,14 @@ def _inject_webapp_css() -> None:
             background: {OCEAN};
         }}
 
-        /* Legend & Section Headers */
+        /* Legend Bar */
         .legend-bar {{
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            margin: 6px 0 10px 0;
+            margin: 4px 0 10px 0;
         }}
         .legend-row {{
             display: inline-flex;
@@ -681,32 +685,32 @@ def _inject_webapp_css() -> None:
             border-radius: 4px;
         }}
 
-        /* Download Buttons */
+        /* Download Buttons: Primary (Navy) vs Secondary (Outline) */
         .stDownloadButton > button {{
-            background-color: {NAVY} !important;
-            color: #FFFFFF !important;
-            border: none !important;
+            height: 40px !important;
             border-radius: 8px !important;
             font-size: 13px !important;
             font-weight: 600 !important;
             padding: 8px 16px !important;
             gap: 7px;
         }}
-        .stDownloadButton > button:hover {{
-            background-color: {OCEAN} !important;
+        .stDownloadButton > button[kind="primary"] {{
+            background-color: {NAVY} !important;
+            color: #FFFFFF !important;
+            border: 1px solid {NAVY} !important;
         }}
-        .stDownloadButton > button::before {{
-            content: "";
-            display: inline-block;
-            width: 15px;
-            height: 15px;
-            background-color: #FFFFFF;
-            -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='7 10 12 15 17 10'/%3E%3Cline x1='12' x2='12' y1='15' y2='3'/%3E%3C/svg%3E");
-            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='7 10 12 15 17 10'/%3E%3Cline x1='12' x2='12' y1='15' y2='3'/%3E%3C/svg%3E");
-            -webkit-mask-size: contain;
-            mask-size: contain;
-            -webkit-mask-repeat: no-repeat;
-            mask-repeat: no-repeat;
+        .stDownloadButton > button[kind="primary"]:hover {{
+            background-color: {OCEAN} !important;
+            border-color: {OCEAN} !important;
+        }}
+        .stDownloadButton > button[kind="secondary"] {{
+            background-color: {SURFACE} !important;
+            color: {NAVY} !important;
+            border: 1px solid {BORDER_STRONG} !important;
+        }}
+        .stDownloadButton > button[kind="secondary"]:hover {{
+            background-color: {BG_ICE} !important;
+            border-color: {OCEAN} !important;
         }}
         </style>
         """,
@@ -762,14 +766,13 @@ def _render_top_navbar() -> None:
 
 
 def _render_workspace_tab(samples: list[dict[str, Any]]) -> None:
-    col_ctrl, col_main = st.columns([1.0, 2.25], gap="large")
+    col_ctrl, col_main = st.columns([1.0, 2.3], gap="large")
 
     with col_ctrl:
         with st.container(border=True):
-            st.markdown('<div class="ctrl-marker"></div>', unsafe_allow_html=True)
             st.markdown(
                 """
-                <div class="ctrl-hdr">
+                <div class="ctrl-banner">
                     <span class="ctrl-title">Panel Uji Citra</span>
                     <span class="ctrl-pill">Input</span>
                 </div>
@@ -983,6 +986,7 @@ def _render_workspace_tab(samples: list[dict[str, Any]]) -> None:
                     data=_pil_to_png_bytes(res["vis_pred"]),
                     file_name="hasil_deteksi_benih_ikan.png",
                     mime="image/png",
+                    type="primary",
                     use_container_width=True,
                 )
             if res["roi_records"]:
@@ -993,6 +997,7 @@ def _render_workspace_tab(samples: list[dict[str, Any]]) -> None:
                         data=df_roi.to_csv(index=False).encode("utf-8"),
                         file_name="rincian_roi_benih_ikan.csv",
                         mime="text/csv",
+                        type="secondary",
                         use_container_width=True,
                     )
 
@@ -1058,6 +1063,7 @@ def _render_workspace_tab(samples: list[dict[str, Any]]) -> None:
                     data=df_roi.to_csv(index=False).encode("utf-8"),
                     file_name="rincian_roi_benih_ikan.csv",
                     mime="text/csv",
+                    type="primary",
                 )
             else:
                 st.info("Tidak ada ROI terdeteksi pada citra ini.")
